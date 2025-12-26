@@ -491,12 +491,16 @@ main {
     transition: width 0.3s;
 }
 
+/* Control Module Updates */
 .control-module {
     padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
 }
 
 .control-group {
-    margin-top: 10px;
+    margin-top: 0;
 }
 
 input[type=range] {
@@ -513,6 +517,29 @@ input[type=range] {
     margin-top: 5px;
 }
 
+.btn-calib {
+    background: transparent;
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    padding: 10px;
+    font-family: var(--font-head);
+    font-size: 14px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+}
+
+.btn-calib:hover {
+    background: var(--primary);
+    color: #000;
+    box-shadow: 0 0 15px var(--primary);
+}
+
+.btn-calib:active {
+    transform: scale(0.98);
+}
+
 footer {
     margin-top: 10px;
     border-top: 1px solid #222;
@@ -523,7 +550,7 @@ footer {
     white-space: nowrap;
 }
 
-/* Additions */
+/* Spinner and Grids */
 
 .spinner-ring {
     position: absolute;
@@ -582,7 +609,7 @@ footer {
     font-weight: 800;
 }
 
-/* Additions for Radar Blips */
+/* Radar Blips */
 
 .radar-blips {
     position: absolute;
@@ -629,4 +656,51 @@ footer {
         opacity: 0;
         transform: translate(-50%, -50%) scale(2);
     }
+}
+
+/* Calibration Overlay */
+.calib-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(5px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+}
+
+.calib-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.calib-text {
+    font-family: var(--font-head);
+    font-size: 24px;
+    color: var(--warning);
+    margin-bottom: 20px;
+    letter-spacing: 2px;
+}
+
+.calib-bar {
+    width: 300px;
+    height: 4px;
+    background: #333;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.calib-fill {
+    height: 100%;
+    background: var(--warning);
+    width: 0%;
+    transition: width 0.1s linear;
 }

@@ -17,6 +17,7 @@
     <div class="scan-lines"></div>
     <div class="vignette"></div>
 
+    <!-- Alerts -->
     <div id="alert-overlay" class="alert-overlay">
         <div class="alert-box">
             <div class="alert-icon">⚠️</div>
@@ -25,19 +26,28 @@
         </div>
     </div>
 
+    <!-- Calibration Overlay -->
+    <div id="calib-overlay" class="calib-overlay">
+        <div class="calib-text">CALIBRATING NOISE FLOOR...</div>
+        <div class="calib-bar">
+            <div id="calib-fill" class="calib-fill"></div>
+        </div>
+        <div style="margin-top:10px; font-size:10px; color:#666">PLEASE REMAIN STILL</div>
+    </div>
+
     <div class="container">
         <header>
             <div class="brand">
                 <div class="logo-mark">◈</div>
                 <div>
-                    <h1>SENTINEL <span class="version">v2.0 FUSION</span></h1>
-                    <div class="subtitle">MULTI-FEATURE RF PRESENCE SYSTEM</div>
+                    <h1>SENTINEL <span class="version">v3.0 HP</span></h1>
+                    <div class="subtitle">HIGH-PRECISION RF SENSING</div>
                 </div>
             </div>
             <div class="system-status">
                 <div class="stat-item">
-                    <span class="label">ENGINE</span>
-                    <span class="value">FUSION</span>
+                    <span class="label">SAMPLE RATE</span>
+                    <span class="value">10 Hz</span>
                 </div>
                 <div class="stat-item">
                     <span class="label">UPLINK</span>
@@ -67,28 +77,26 @@
                         </div>
                         <div id="core-emitter" class="emitter"></div>
                         <div class="spinner-ring"></div>
-                        <!-- Container for dynamic dots -->
                         <div id="radar-blips" class="radar-blips"></div>
                     </div>
                 </div>
 
-                <!-- New Feature Fusion Readouts -->
                 <div class="features-grid">
-                    <div class="f-box">
-                        <label>RAW SIGNAL</label>
-                        <val id="rssi-val">--</val>
+                    <div class="f-box highlight">
+                        <label>FUSED MII</label>
+                        <val id="mii-val">--</val>
                     </div>
                     <div class="f-box">
-                        <label>STD DEV (σ)</label>
+                        <label>NOISE σ</label>
                         <val id="std-val">--</val>
                     </div>
                     <div class="f-box">
                         <label>PEAK-PEAK</label>
                         <val id="pp-val">--</val>
                     </div>
-                    <div class="f-box highlight">
-                        <label>FUSED METRIC</label>
-                        <val id="mii-val">--</val>
+                    <div class="f-box">
+                        <label>RSSI</label>
+                        <val id="rssi-val">--</val>
                     </div>
                 </div>
             </div>
@@ -118,10 +126,12 @@
                 </div>
 
                 <div class="panel control-module">
-                    <div class="panel-header">SENSITIVITY</div>
+                    <div class="panel-header">CONTROLS</div>
+                    <button id="btn-recalibrate" class="btn-calib">CALIBRATE SENSOR</button>
+
                     <div class="control-group">
-                        <label>TRIGGER THRESHOLD: <span id="thresholdDisplay">--</span></label>
-                        <input type="range" id="thresholdEnv" min="1.0" max="15.0" step="0.1">
+                        <label>SENSITIVITY: <span id="thresholdDisplay">--</span></label>
+                        <input type="range" id="thresholdEnv" min="1.0" max="10.0" step="0.5">
                     </div>
                 </div>
 
@@ -130,8 +140,8 @@
 
         <footer>
             <div class="scrolling-ticker">
-                <span class="msg">FUSION ENGINE ACTIVE // MONITORING TIME-DOMAIN FEATURES: σ, P-P, ZCR // PASSIVE RF
-                    ANALYSIS // DEEP SCANNING // </span>
+                <span class="msg">SYSTEM ACTIVE // MODE: CFAR ADAPTIVE THRESHOLD // ENGINE: COREWLAN PY-BRIDGE //
+                    HIGH-PRECISION SAMPLER // </span>
             </div>
         </footer>
     </div>

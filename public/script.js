@@ -17,6 +17,9 @@ const els = {
 
     // Visuals
     alertOverlay: document.getElementById('alert-overlay'),
+    calibOverlay: document.getElementById('calib-overlay'),
+    calibFill: document.getElementById('calib-fill'),
+
     emitter: document.getElementById('core-emitter'),
     radar: document.querySelector('.radar-ui'),
     blipsContainer: document.getElementById('radar-blips'),
@@ -24,6 +27,7 @@ const els = {
     // Controls
     threshInput: document.getElementById('thresholdEnv'),
     threshDisplay: document.getElementById('thresholdDisplay'),
+    btnCalib: document.getElementById('btn-recalibrate'),
 
     // Graphs
     signalChart: document.getElementById('signalChart').getContext('2d'),
@@ -56,7 +60,7 @@ const signalChart = new Chart(els.signalChart, {
                 return gradient;
             },
             borderWidth: 2,
-            tension: 0.4,
+            tension: 0.2, // Tighter tension for high precision data
             fill: true,
             pointRadius: 0
         }]
@@ -69,7 +73,7 @@ const signalChart = new Chart(els.signalChart, {
             x: { display: false },
             y: {
                 beginAtZero: true,
-                suggestedMax: 5,
+                suggestedMax: 10, // Higher range for MII
                 grid: { color: '#222' },
                 ticks: { color: '#666' }
             }
@@ -87,6 +91,10 @@ els.threshInput.addEventListener('input', (e) => {
     socket.emit('updateConfig', { threshold: val });
 });
 
+els.btnCalib.addEventListener('click', () => {
+    socket.emit('recalibrate');
+});
+
 function drawHeatmap() {
     const w = els.heatmap.canvas.width;
     const h = els.heatmap.canvas.height;
@@ -96,12 +104,8 @@ function drawHeatmap() {
     const barW = w / MAX_HEATMAP;
 
     heatmapHistory.forEach((val, i) => {
-        // Color mapping for MII
-        // 0-2: Blue/Cyan
-        // 2-5: Green/Yellow
-        // 5+: Red/White
-
         let r, g, b;
+        // CFAR MII values: 0-2 (Noise), 2-5 (Motion), 5+ (Strong)
         if (val < 2.0) {
             r = 0; g = Math.floor(val * 100); b = 100 + Math.floor(val * 50);
         } else if (val < 5.0) {
@@ -122,28 +126,19 @@ function drawHeatmap() {
 }
 
 function spawnBlip(intensity) {
-    if (intensity < 1.0) return; // Ignore noise
+    if (intensity < 2.0) return; // Higher floor for noise rejection
 
-    // Number of blips depends on intensity
-    const count = Math.min(5, Math.floor(intensity / 1.5));
+    const count = Math.min(5, Math.floor(intensity / 2));
 
     for (let i = 0; i < count; i++) {
         const blip = document.createElement('div');
         blip.classList.add('blip');
 
-        // Intensity determines class
-        if (intensity > 5.0) blip.classList.add('strong');
-        else if (intensity < 2.5) blip.classList.add('weak');
+        if (intensity > 8.0) blip.classList.add('strong');
+        else if (intensity < 4.0) blip.classList.add('weak');
 
-        // Random Position (Polar coords)
         const angle = Math.random() * 2 * Math.PI;
-
-        // Distance from center:
-        // We simulate that "higher intensity" = "closer to sensor" or just random spread?
-        // Let's do random spread within the circle (radius 0 to 50%)
-        // The container is 100% width/height. Center is 50%, 50%
-        // Radius of radar is roughly 45% of container size
-        const r = Math.random() * 40; // 0% to 40%
+        const r = Math.random() * 42;
 
         const x = 50 + (r * Math.cos(angle));
         const y = 50 + (r * Math.sin(angle));
@@ -152,17 +147,23 @@ function spawnBlip(intensity) {
         blip.style.top = `${y}%`;
 
         els.blipsContainer.appendChild(blip);
-
-        // Auto remove after animation
-        setTimeout(() => {
-            blip.remove();
-        }, 1000);
+        setTimeout(() => blip.remove(), 800);
     }
 }
 
 
 function updateVisuals(data) {
-    // 1. Update Features
+    // Calibration Mode
+    if (data.calibrating) {
+        els.calibOverlay.classList.add('active');
+        els.calibFill.style.width = `${data.progress * 100}%`;
+        els.rssiVal.innerText = data.current;
+        return;
+    } else {
+        els.calibOverlay.classList.remove('active');
+    }
+
+    // Normal Mode
     els.rssiVal.innerText = data.current;
 
     if (data.features) {
@@ -173,14 +174,11 @@ function updateVisuals(data) {
     els.miiVal.innerText = data.motionIntensity.toFixed(2);
     els.intensityTag.innerText = `INTENSITY: ${data.motionIntensity.toFixed(1)}`;
 
-    // 2. Motion Warning Logic
-    // Also Spawn Blips based on raw intensity regardless of threshold
     spawnBlip(data.motionIntensity);
 
     if (data.motion) {
         if (!isMotionActive) {
             isMotionActive = true;
-            // Trip warning
             els.alertOverlay.classList.add('active');
             els.motionStatus.innerText = "THREAT DETECTED";
             els.motionStatus.classList.remove('safe');
@@ -191,7 +189,6 @@ function updateVisuals(data) {
             els.emitter.style.transform = 'translate(-50%, -50%) scale(2.0)';
         }
 
-        // Refresh timeout
         if (warningTimeout) clearTimeout(warningTimeout);
         warningTimeout = setTimeout(() => {
             isMotionActive = false;
@@ -203,11 +200,10 @@ function updateVisuals(data) {
             els.emitter.style.backgroundColor = '#00E5FF';
             els.emitter.style.boxShadow = '0 0 20px #00E5FF';
             els.emitter.style.transform = 'translate(-50%, -50%) scale(1)';
-        }, 1200);
-
+        }, 800);
     }
 
-    // 3. Update Graphs
+    // Update Graphs
     const ds = signalChart.data.datasets[0].data;
     ds.shift();
     ds.push(data.motionIntensity);

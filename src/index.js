@@ -1,105 +1,77 @@
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
-const { getWifiInfo } = require('./lib/scanner');
+const FastScanner = require('./lib/scanner');
 const SignalAnalyzer = require('./lib/analyzer');
-const open = require('open'); // Optional, to open browser automatically
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-// Configuration
+// Config
 const CONFIG = {
-    sampleInterval: 500,
-    windowSize: 20,
-    threshold: 1.5,
-    port: 3000
+    port: 3000,
+    threshold: 4.0 // Default CFAR threshold
 };
 
-const analyzer = new SignalAnalyzer(CONFIG.windowSize, CONFIG.threshold);
+// Init Modules
+const scanner = new FastScanner();
+const analyzer = new SignalAnalyzer(50); // 50 samples @ 10Hz = 5 seconds window
 
-// Serve static files
 app.use(express.static('public'));
 
-// Socket.io for real-time updates
+// Real-time Data Handling
+scanner.on('data', (data) => {
+    // 1. Process Data
+    const status = analyzer.addSample(data.rssi);
+
+    // 2. Broadcast if calibrating
+    if (status && status.calibrating) {
+        io.emit('data', {
+            calibrating: true,
+            progress: status.progress,
+            current: data.rssi
+        });
+        return;
+    }
+
+    // 3. Analyze
+    const stats = analyzer.getStats(CONFIG.threshold);
+    stats.source = data.source;
+
+    // 4. Update Clients
+    io.emit('data', stats);
+});
+
+// Socket Handling
 io.on('connection', (socket) => {
-    console.log('Web client connected');
+    console.log('Client connected');
+    socket.emit('config', { threshold: CONFIG.threshold });
 
-    // Send initial config
-    socket.emit('config', {
-        threshold: CONFIG.threshold,
-        windowSize: CONFIG.windowSize
-    });
-
-    // Allow client to update threshold
     socket.on('updateConfig', (newConfig) => {
         if (newConfig.threshold) {
             CONFIG.threshold = parseFloat(newConfig.threshold);
-            analyzer.setThreshold(CONFIG.threshold);
-            console.log(`Threshold updated to ${CONFIG.threshold}`);
-            // Broadcast new config to all clients
+            console.log(`Threshold set to ${CONFIG.threshold}`);
             io.emit('config', { threshold: CONFIG.threshold });
         }
     });
 
-    socket.on('disconnect', () => {
-        console.log('Web client disconnected');
+    socket.on('recalibrate', () => {
+        console.log('Recalibrating...');
+        analyzer.recalibrate();
     });
 });
 
-// Store history for "heatmap" (last 1000 data points)
-const history = [];
-const MAX_HISTORY = 1000;
-
-async function loop() {
-    try {
-        const start = Date.now();
-        const data = await getWifiInfo();
-
-        analyzer.addSample(data.rssi);
-        const stats = analyzer.getStats();
-
-        // Add timestamp to stats
-        stats.timestamp = Date.now();
-        stats.source = data.source;
-
-        // Maintain history
-        history.push({
-            t: stats.timestamp,
-            v: stats.variance,
-            m: stats.motion
-        });
-        if (history.length > MAX_HISTORY) history.shift();
-
-        // Broadcast to web clients
-        io.emit('data', stats);
-
-        const duration = Date.now() - start;
-        const delay = Math.max(100, CONFIG.sampleInterval - duration);
-
-        setTimeout(loop, delay);
-    } catch (err) {
-        console.error("Scanner Error:", err.message);
-        setTimeout(loop, 2000);
-    }
-}
-
-// Start Server
+// Start
+scanner.start();
 server.listen(CONFIG.port, () => {
-    console.log(`\n=== Wi-Fi Radar Server Running ===`);
-    console.log(`Access the UI at: http://localhost:${CONFIG.port}`);
-    console.log(`Press Ctrl+C to stop.`);
-
-    // Attempt to open browser? No, let user do it to avoid annoyance during dev
-    // but we can print it nicely.
+    console.log(`\n=== SENTINEL v3.0 (High Precision) ===`);
+    console.log(`Engine: CoreWLAN via Python Bridge`);
+    console.log(`Sampling Rate: ~10 Hz`);
+    console.log(`UI: http://localhost:${CONFIG.port}\n`);
 });
 
-// Handle graceful shutdown
 process.on('SIGINT', () => {
-    console.log('\nStopping server...'); // Clean exit
+    scanner.stop();
     process.exit();
 });
-
-// Start loop
-loop();
