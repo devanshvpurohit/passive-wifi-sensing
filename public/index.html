@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S.E.N.T.I.N.E.L | Sensor Fusion Node</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Rajdhani:wght@500;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div class="scan-lines"></div>
+    <div class="vignette"></div>
+
+    <div id="alert-overlay" class="alert-overlay">
+        <div class="alert-box">
+            <div class="alert-icon">⚠️</div>
+            <div class="alert-text">TARGET ACQUIRED</div>
+            <div class="alert-sub">FUSED INTENSITY EXCEEDS THRESHOLD</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="brand">
+                <div class="logo-mark">◈</div>
+                <div>
+                    <h1>SENTINEL <span class="version">v2.0 FUSION</span></h1>
+                    <div class="subtitle">MULTI-FEATURE RF PRESENCE SYSTEM</div>
+                </div>
+            </div>
+            <div class="system-status">
+                <div class="stat-item">
+                    <span class="label">ENGINE</span>
+                    <span class="value">FUSION</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">UPLINK</span>
+                    <span class="value" id="connection-status">OFFLINE</span>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <!-- Left: Radar -->
+            <div class="panel main-vis">
+                <div class="vis-header">
+                    <h3>RF ENVIRONMENT</h3>
+                    <div id="intensity-tag" class="live-tag">INTENSITY: 0.0</div>
+                </div>
+
+                <div class="radar-wrapper">
+                    <div class="radar-ui">
+                        <div class="grid-overlay"></div>
+                        <div class="sweep"></div>
+                        <div class="axis x-axis"></div>
+                        <div class="axis y-axis"></div>
+                        <div class="circles">
+                            <div class="c1"></div>
+                            <div class="c2"></div>
+                            <div class="c3"></div>
+                        </div>
+                        <div id="core-emitter" class="emitter"></div>
+                        <div class="spinner-ring"></div>
+                        <!-- Container for dynamic dots -->
+                        <div id="radar-blips" class="radar-blips"></div>
+                    </div>
+                </div>
+
+                <!-- New Feature Fusion Readouts -->
+                <div class="features-grid">
+                    <div class="f-box">
+                        <label>RAW SIGNAL</label>
+                        <val id="rssi-val">--</val>
+                    </div>
+                    <div class="f-box">
+                        <label>STD DEV (σ)</label>
+                        <val id="std-val">--</val>
+                    </div>
+                    <div class="f-box">
+                        <label>PEAK-PEAK</label>
+                        <val id="pp-val">--</val>
+                    </div>
+                    <div class="f-box highlight">
+                        <label>FUSED METRIC</label>
+                        <val id="mii-val">--</val>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Analytics -->
+            <div class="sidebar">
+
+                <div class="panel status-module">
+                    <div class="panel-header">DETECTION STATUS</div>
+                    <div id="motion-status" class="status-display safe">
+                        CLEAR
+                    </div>
+                </div>
+
+                <div class="panel graph-module">
+                    <div class="panel-header">MOTION INTENSITY INDEX (MII)</div>
+                    <div class="canvas-wrapper">
+                        <canvas id="signalChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="panel heatmap-module">
+                    <div class="panel-header">INTENSITY SIGNATURE</div>
+                    <div class="canvas-wrapper compact">
+                        <canvas id="heatmapCanvas" height="60"></canvas>
+                    </div>
+                </div>
+
+                <div class="panel control-module">
+                    <div class="panel-header">SENSITIVITY</div>
+                    <div class="control-group">
+                        <label>TRIGGER THRESHOLD: <span id="thresholdDisplay">--</span></label>
+                        <input type="range" id="thresholdEnv" min="1.0" max="15.0" step="0.1">
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <footer>
+            <div class="scrolling-ticker">
+                <span class="msg">FUSION ENGINE ACTIVE // MONITORING TIME-DOMAIN FEATURES: σ, P-P, ZCR // PASSIVE RF
+                    ANALYSIS // DEEP SCANNING // </span>
+            </div>
+        </footer>
+    </div>
+    <script src="script.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,17 @@
+{
+    "name": "passive-wifi-sensing",
+    "version": "1.0.0",
+    "description": "Passive Wi-Fi sensing application for macOS using RSSI fluctuations.",
+    "main": "src/index.js",
+    "scripts": {
+        "start": "node src/index.js",
+        "dev": "node src/index.js"
+    },
+    "dependencies": {
+        "asciichart": "^1.5.25",
+        "express": "^4.21.2",
+        "socket.io": "^4.8.1",
+        "chart.js": "^4.4.7",
+        "open": "^10.1.0"
+    }
+}
